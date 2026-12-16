@@ -42,7 +42,7 @@ export function Hero({ settings, bookingUrl }: { settings: SiteSettings; booking
               <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(48,37,31,0.15)_0%,rgba(48,37,31,0.55)_100%)]" />
             </>
           ) : null}
-          <Silk className={hasImage ? "absolute inset-0 h-full w-full mix-blend-screen" : "h-full w-full"} />
+          <Silk className={hasImage ? "absolute inset-0 h-full w-full opacity-60 mix-blend-screen" : "h-full w-full"} />
         </div>
         {/* Inner and outer outline that echo the arch */}
         <div className="absolute right-[calc(5%-14px)] top-[calc(13%-14px)] hidden h-[calc(72%+28px)] w-[calc(32%+28px)] rounded-t-[999px] border border-champagne/10 lg:block" />

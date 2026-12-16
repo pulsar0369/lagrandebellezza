@@ -93,17 +93,17 @@ function bucket(strands: Strand[], buckets: number) {
 type HairLayer = { paths: { d: string; width: number; opacity: number; stroke: string }[]; duration: number; delay: number };
 
 function buildLayers(): HairLayer[] {
-  const deep = makeStrands(14, 4, 1, [3.5, 6], [0.08, 0.16]);
-  const body = makeStrands(22, 5, 2, [0.9, 1.8], [0.3, 0.55]);
-  const shine = makeStrands(26, 4, 3, [0.4, 0.9], [0.45, 0.85]);
+  const deep = makeStrands(24, 5, 1, [3, 5], [0.08, 0.14]);
+  const body = makeStrands(44, 6, 2, [0.7, 1.4], [0.25, 0.5]);
+  const shine = makeStrands(52, 6, 3, [0.35, 0.75], [0.4, 0.8]);
   const half = (list: Strand[], h: number, per: number) => list.filter((_, k) => Math.floor(k / per) % 2 === h);
   const tag = (stroke: string, list: Strand[], n: number) => bucket(list, n).map((p) => ({ ...p, stroke }));
   // Only three moving layers (each one GPU texture). Alternate locks go into
   // different layers that sway out of phase, so strands cross like real hair.
   return [
-    { paths: [...tag("url(#hair-deep)", deep, 2), ...tag("url(#hair-body)", half(body, 0, 5), 2)], duration: 8, delay: 0 },
-    { paths: [...tag("url(#hair-body)", half(body, 1, 5), 2), ...tag("url(#hair-shine)", half(shine, 0, 4), 2)], duration: 10.5, delay: -4 },
-    { paths: tag("url(#hair-shine)", half(shine, 1, 4), 2), duration: 12.5, delay: -7.5 },
+    { paths: [...tag("url(#hair-deep)", deep, 2), ...tag("url(#hair-body)", half(body, 0, 6), 2)], duration: 8, delay: 0 },
+    { paths: [...tag("url(#hair-body)", half(body, 1, 6), 2), ...tag("url(#hair-shine)", half(shine, 0, 6), 2)], duration: 10.5, delay: -4 },
+    { paths: tag("url(#hair-shine)", half(shine, 1, 6), 2), duration: 12.5, delay: -7.5 },
   ];
 }
 

@@ -5,10 +5,11 @@ import { useEffect } from "react";
 import { EASE } from "./easing";
 
 /*
- * Generative "silk strands" artwork: three depth layers of flowing curves that
- * draw themselves in, ripple continuously, catch travelling glints of light and
- * lean towards the mouse, with drifting sparkles. It is decorative only and
- * never pretends to be a photograph. Static with prefers-reduced-motion.
+ * Generative "long hair" artwork: fine strands grouped into locks that fall
+ * from a crown, fan over the shoulders and end in soft waves, with dark roots,
+ * a band of shine and lighter balayage ends. Each lock sways gently from its
+ * root and the whole head of hair leans slightly towards the mouse.
+ * Decorative only; static with prefers-reduced-motion.
  */
 
 /** Deterministic integer hash → [0, 1): identical on server and client. */
@@ -20,92 +21,101 @@ function rand(seed: number) {
 }
 
 /** Rounds so server and client stringify numbers identically. */
+const r1 = (n: number) => Math.round(n * 10) / 10;
 const r2 = (n: number) => Math.round(n * 100) / 100;
 
-function strandPath(i: number, count: number, phase: number) {
-  const t = i / (count - 1);
-  const x0 = 20 + t * 560 + (rand(i) - 0.5) * 40;
-  const sway = Math.sin(phase + i * 0.55) * 70;
-  const c1x = 40 + t * 420 + sway + (rand(i + 7) - 0.5) * 80;
-  const c1y = 220 + Math.sin(phase * 0.7 + i) * 50;
-  const c2x = 220 + t * 360 - sway * 0.8 + (rand(i + 13) - 0.5) * 90;
-  const c2y = 460 + Math.cos(phase * 0.9 + i * 0.8) * 60;
-  const x1 = 100 + t * 500 + sway * 0.4;
-  return `M ${x0.toFixed(1)} -40 C ${c1x.toFixed(1)} ${c1y.toFixed(1)}, ${c2x.toFixed(1)} ${c2y.toFixed(1)}, ${x1.toFixed(1)} 860`;
+const CROWN_X = 320;
+const CROWN_Y = -30;
+
+/**
+ * One strand: leaves the crown, curves over the head, falls past the
+ * shoulders and finishes in a soft S-wave. `t` in [-1, 1] is the position
+ * across the head (left to right), `j` a per-strand jitter.
+ */
+function hairPath(t: number, j: number, wave: number) {
+  const rootX = CROWN_X + t * 70 + j * 4;
+  const rootY = CROWN_Y + Math.abs(t) * 40;
+  // Over the skull: the strand bulges outwards
+  const headX = CROWN_X + t * 205 + j * 10;
+  const headY = 190;
+  // Shoulders: widest point
+  const shoulderX = CROWN_X + t * 280 + j * 14;
+  const shoulderY = 420;
+  // Lengths: wavy towards the ends
+  const midX = CROWN_X + t * 265 + j * 14 + wave * 9;
+  const midY = 610;
+  const endX = CROWN_X + t * 255 + j * 16 - wave * 12;
+  const endY = 790 + Math.abs(j) * 40 - Math.abs(t) * 50;
+  return (
+    `M ${r1(rootX)} ${r1(rootY)} ` +
+    `C ${r1(rootX + t * 60)} ${r1(rootY + 70)}, ${r1(headX)} ${r1(headY - 70)}, ${r1(headX)} ${r1(headY)} ` +
+    `S ${r1(shoulderX)} ${r1(shoulderY - 90)}, ${r1(shoulderX)} ${r1(shoulderY)} ` +
+    `S ${r1(midX - wave * 14)} ${r1(midY - 80)}, ${r1(midX)} ${r1(midY)} ` +
+    `S ${r1(endX + wave * 12)} ${r1(endY - 90)}, ${r1(endX)} ${r1(endY)}`
+  );
 }
 
-type Strand = { a: string; b: string; width: number; opacity: number; duration: number; delay: number; glint: number };
+type Strand = { d: string; width: number; opacity: number };
+type Lock = { strands: Strand[]; sway: number; duration: number; delay: number; rootX: number; rootY: number };
 
-function makeLayer(count: number, seed: number, width: [number, number], opacity: [number, number]): Strand[] {
-  return Array.from({ length: count }, (_, i) => ({
-    a: strandPath(i, count, seed),
-    b: strandPath(i, count, seed + 1.4),
-    width: r2(width[0] + rand(seed * 10 + i) * (width[1] - width[0])),
-    opacity: r2(opacity[0] + rand(seed * 20 + i) * (opacity[1] - opacity[0])),
-    duration: 7 + rand(seed * 30 + i) * 6,
-    delay: 0.15 + i * 0.05,
-    glint: rand(seed * 40 + i),
-  }));
+function makeLocks(count: number, perLock: number, seed: number, width: [number, number], opacity: [number, number]): Lock[] {
+  return Array.from({ length: count }, (_, l) => {
+    const t = -1 + (2 * (l + 0.5)) / count + (rand(seed * 7 + l) - 0.5) * 0.06;
+    const wave = (rand(seed * 11 + l) - 0.5) * 2;
+    return {
+      sway: r2(0.6 + rand(seed * 13 + l) * 1.1),
+      duration: r2(6 + rand(seed * 17 + l) * 4),
+      delay: r2(rand(seed * 19 + l) * 3),
+      rootX: r1(CROWN_X + t * 70),
+      rootY: r1(CROWN_Y + Math.abs(t) * 40),
+      strands: Array.from({ length: perLock }, (_, s) => {
+        const k = seed * 1000 + l * 50 + s;
+        const j = (rand(k) - 0.5) * 2;
+        return {
+          d: hairPath(t + j * (0.9 / count), j, wave + (rand(k + 3) - 0.5) * 0.6),
+          width: r2(width[0] + rand(k + 5) * (width[1] - width[0])),
+          opacity: r2(opacity[0] + rand(k + 9) * (opacity[1] - opacity[0])),
+        };
+      }),
+    };
+  });
 }
 
 const LAYERS = [
-  { strands: makeLayer(12, 1, [2.4, 4.2], [0.08, 0.16]), depth: 0.4, blur: true },
-  { strands: makeLayer(16, 2, [0.8, 1.6], [0.2, 0.4]), depth: 0.7, blur: false },
-  { strands: makeLayer(16, 3, [0.5, 1.2], [0.45, 0.8]), depth: 1, blur: false },
+  // Soft volume underneath
+  { locks: makeLocks(14, 4, 1, [3.5, 6], [0.1, 0.2]), stroke: "url(#hair-deep)", depth: 0.4, blur: true },
+  // Body of the hair
+  { locks: makeLocks(22, 5, 2, [0.9, 1.8], [0.3, 0.55]), stroke: "url(#hair-body)", depth: 0.7, blur: false },
+  // Fine top strands that catch the light
+  { locks: makeLocks(26, 4, 3, [0.4, 0.9], [0.45, 0.85]), stroke: "url(#hair-shine)", depth: 1, blur: false },
 ];
 
-const SPARKLES = Array.from({ length: 18 }, (_, i) => ({
-  cx: r2(40 + rand(i + 100) * 560),
-  cy: r2(120 + rand(i + 200) * 640),
-  r: r2(1 + rand(i + 300) * 1.8),
-  duration: 5 + rand(i + 400) * 6,
-  delay: rand(i + 500) * 6,
-}));
-
-function Layer({ layer, sx, sy, reduce }: { layer: (typeof LAYERS)[number]; sx: MotionValue<number>; sy: MotionValue<number>; reduce: boolean | null }) {
-  const x = useTransform(sx, [-1, 1], [-30 * layer.depth, 30 * layer.depth]);
-  const y = useTransform(sy, [-1, 1], [-18 * layer.depth, 18 * layer.depth]);
+function LockGroup({ lock, layerIndex, stroke, reduce }: { lock: Lock; layerIndex: number; stroke: string; reduce: boolean | null }) {
   return (
-    <motion.g style={reduce ? undefined : { x, y }} filter={layer.blur ? "url(#silk-blur)" : undefined}>
-      {layer.strands.map((s, i) => (
-        <g key={i}>
-          <motion.path
-            d={s.a}
-            fill="none"
-            stroke="url(#silk-grad)"
-            strokeWidth={s.width}
-            strokeLinecap="round"
-            initial={reduce ? false : { pathLength: 0, opacity: 0 }}
-            animate={
-              reduce
-                ? { opacity: s.opacity }
-                : { pathLength: 1, opacity: s.opacity, d: [s.a, s.b, s.a] }
-            }
-            transition={{
-              pathLength: { duration: 2.6, delay: s.delay, ease: EASE },
-              opacity: { duration: 1.6, delay: s.delay },
-              d: { duration: s.duration, repeat: Infinity, ease: "easeInOut", delay: s.delay },
-            }}
-          />
-          {/* Travelling glint of light on roughly every third front strand */}
-          {!reduce && !layer.blur && s.glint > 0.62 ? (
-            <motion.path
-              d={s.a}
-              fill="none"
-              stroke="url(#silk-glint)"
-              strokeWidth={r2(s.width + 0.8)}
-              strokeLinecap="round"
-              strokeDasharray="70 1400"
-              initial={{ strokeDashoffset: 1470, opacity: 0 }}
-              animate={{ strokeDashoffset: [1470, 0], opacity: [0, 1, 1, 0], d: [s.a, s.b, s.a] }}
-              transition={{
-                strokeDashoffset: { duration: 4 + s.glint * 3, repeat: Infinity, ease: "easeInOut", delay: 2 + s.glint * 4, repeatDelay: 1.5 },
-                opacity: { duration: 4 + s.glint * 3, repeat: Infinity, times: [0, 0.15, 0.8, 1], delay: 2 + s.glint * 4, repeatDelay: 1.5 },
-                d: { duration: s.duration, repeat: Infinity, ease: "easeInOut", delay: s.delay },
-              }}
-            />
-          ) : null}
-        </g>
+    <motion.g
+      style={{ originX: `${lock.rootX}px`, originY: `${lock.rootY}px`, transformBox: "view-box" }}
+      initial={reduce ? false : { opacity: 0 }}
+      animate={reduce ? { opacity: 1 } : { opacity: 1, rotate: [-lock.sway, lock.sway, -lock.sway], skewX: [lock.sway * 0.6, -lock.sway * 0.6, lock.sway * 0.6] }}
+      transition={{
+        opacity: { duration: 1.8, delay: 0.2 + layerIndex * 0.25, ease: EASE },
+        rotate: { duration: lock.duration, repeat: Infinity, ease: "easeInOut", delay: lock.delay },
+        skewX: { duration: lock.duration * 1.3, repeat: Infinity, ease: "easeInOut", delay: lock.delay },
+      }}
+    >
+      {lock.strands.map((s, i) => (
+        <path key={i} d={s.d} fill="none" stroke={stroke} strokeWidth={s.width} strokeOpacity={s.opacity} strokeLinecap="round" />
+      ))}
+    </motion.g>
+  );
+}
+
+function Layer({ layer, index, sx, sy, reduce }: { layer: (typeof LAYERS)[number]; index: number; sx: MotionValue<number>; sy: MotionValue<number>; reduce: boolean | null }) {
+  const x = useTransform(sx, [-1, 1], [-14 * layer.depth, 14 * layer.depth]);
+  const y = useTransform(sy, [-1, 1], [-6 * layer.depth, 6 * layer.depth]);
+  return (
+    <motion.g style={reduce ? undefined : { x, y }} filter={layer.blur ? "url(#hair-blur)" : undefined}>
+      {layer.locks.map((lock, i) => (
+        <LockGroup key={i} lock={lock} layerIndex={index} stroke={layer.stroke} reduce={reduce} />
       ))}
     </motion.g>
   );
@@ -115,10 +125,8 @@ export function Silk({ className }: { className?: string }) {
   const reduce = useReducedMotion();
   const mx = useMotionValue(0);
   const my = useMotionValue(0);
-  const sx = useSpring(mx, { stiffness: 35, damping: 18 });
-  const sy = useSpring(my, { stiffness: 35, damping: 18 });
-  const glowX = useTransform(sx, [-1, 1], [200, 440]);
-  const glowY = useTransform(sy, [-1, 1], [260, 520]);
+  const sx = useSpring(mx, { stiffness: 30, damping: 20 });
+  const sy = useSpring(my, { stiffness: 30, damping: 20 });
 
   useEffect(() => {
     if (reduce) return;
@@ -134,57 +142,38 @@ export function Silk({ className }: { className?: string }) {
   return (
     <svg aria-hidden="true" viewBox="0 0 640 800" preserveAspectRatio="xMidYMid slice" className={className}>
       <defs>
-        <linearGradient id="silk-grad" x1="0" y1="0" x2="0.4" y2="1">
-          <stop offset="0%" stopColor="#f3e6cf" />
-          <stop offset="45%" stopColor="#c9b393" />
-          <stop offset="100%" stopColor="#8a6a52" />
+        {/* Dark roots → shine band → warm lengths → lighter balayage ends */}
+        <linearGradient id="hair-body" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="820">
+          <stop offset="0%" stopColor="#3a281e" />
+          <stop offset="16%" stopColor="#6b4a36" />
+          <stop offset="26%" stopColor="#c9a57c" />
+          <stop offset="34%" stopColor="#7d5a42" />
+          <stop offset="65%" stopColor="#9c7452" />
+          <stop offset="88%" stopColor="#d9bb90" />
+          <stop offset="100%" stopColor="#d9bb90" stopOpacity="0" />
         </linearGradient>
-        <linearGradient id="silk-glint" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#fff7e8" />
-          <stop offset="100%" stopColor="#f0d9a8" />
+        <linearGradient id="hair-shine" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="820">
+          <stop offset="0%" stopColor="#5a4030" />
+          <stop offset="18%" stopColor="#a5805f" />
+          <stop offset="27%" stopColor="#f1dcb8" />
+          <stop offset="36%" stopColor="#a5805f" />
+          <stop offset="70%" stopColor="#c09a72" />
+          <stop offset="88%" stopColor="#eed6ae" />
+          <stop offset="100%" stopColor="#eed6ae" stopOpacity="0" />
         </linearGradient>
-        <radialGradient id="silk-glow">
-          <stop offset="0%" stopColor="#c9b393" stopOpacity="0.35" />
-          <stop offset="60%" stopColor="#a68a68" stopOpacity="0.08" />
-          <stop offset="100%" stopColor="#a68a68" stopOpacity="0" />
-        </radialGradient>
-        <radialGradient id="silk-spark">
-          <stop offset="0%" stopColor="#fff7e8" stopOpacity="1" />
-          <stop offset="100%" stopColor="#f0d9a8" stopOpacity="0" />
-        </radialGradient>
-        <filter id="silk-blur" x="-20%" y="-20%" width="140%" height="140%">
-          <feGaussianBlur stdDeviation="3" />
+        <linearGradient id="hair-deep" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="820">
+          <stop offset="0%" stopColor="#2a1d16" />
+          <stop offset="60%" stopColor="#5a4030" />
+          <stop offset="100%" stopColor="#8a6a52" stopOpacity="0" />
+        </linearGradient>
+        <filter id="hair-blur" x="-10%" y="-10%" width="120%" height="120%">
+          <feGaussianBlur stdDeviation="2.5" />
         </filter>
       </defs>
 
-      {/* Breathing glow that follows the mouse */}
-      <motion.circle
-        r={260}
-        fill="url(#silk-glow)"
-        style={reduce ? { cx: 320, cy: 400 } : { cx: glowX, cy: glowY }}
-        animate={reduce ? undefined : { scale: [1, 1.12, 1], opacity: [0.8, 1, 0.8] }}
-        transition={{ duration: 8, repeat: Infinity, ease: "easeInOut" }}
-      />
-
       {LAYERS.map((layer, i) => (
-        <Layer key={i} layer={layer} sx={sx} sy={sy} reduce={reduce} />
+        <Layer key={i} layer={layer} index={i} sx={sx} sy={sy} reduce={reduce} />
       ))}
-
-      {/* Floating sparkles */}
-      {reduce
-        ? null
-        : SPARKLES.map((s, i) => (
-            <motion.circle
-              key={i}
-              cx={s.cx}
-              cy={s.cy}
-              r={r2(s.r * 2.4)}
-              fill="url(#silk-spark)"
-              initial={{ opacity: 0, y: 0 }}
-              animate={{ opacity: [0, 0.9, 0], y: [0, -60], scale: [0.6, 1.2, 0.6] }}
-              transition={{ duration: s.duration, delay: s.delay, repeat: Infinity, ease: "easeInOut" }}
-            />
-          ))}
     </svg>
   );
 }

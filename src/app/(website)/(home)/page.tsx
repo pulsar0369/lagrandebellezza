@@ -25,7 +25,9 @@ import { Testimonials } from "@/components/home/testimonials";
 import { InstagramShowcase } from "@/components/home/instagram-showcase";
 import { BookingCta } from "@/components/home/booking-cta";
 import { PromotionBand } from "@/components/home/promotion-band";
-import { Reveal } from "@/components/ui/reveal";
+import { Marquee, Reveal } from "@/components/motion";
+
+const marqueeWords = ["Tagli su misura", "Colore", "Balayage", "Biondi", "Trattamenti", "Consulenza"] as const;
 
 export async function generateMetadata(): Promise<Metadata> {
   const settings = await getSiteSettings();
@@ -62,6 +64,9 @@ export default async function HomePage() {
     <>
       <JsonLd data={hairSalonJsonLd(settings, bookingUrl)} />
       <Hero settings={settings} bookingUrl={bookingUrl} />
+      <div className="border-y border-espresso/10 bg-ivory-deep py-6 font-display text-[clamp(1.8rem,1.2rem+2.4vw,3.4rem)] italic leading-none text-espresso/80">
+        <Marquee items={marqueeWords} />
+      </div>
       <Suspense fallback={null}>
         <Promotions />
       </Suspense>

@@ -1,3 +1,4 @@
+import { SplitText } from "@/components/motion";
 import Link from "next/link";
 import { JsonLd, breadcrumbJsonLd } from "@/lib/seo/json-ld";
 
@@ -40,11 +41,20 @@ export function PageIntro({
   intro?: string | null;
 }) {
   return (
-    <section className="container-editorial pb-14 pt-32 sm:pt-40 lg:pb-20">
-      <Breadcrumbs items={breadcrumbs} />
-      <p className="eyebrow mt-12 text-mocha">{eyebrow}</p>
-      <h1 className="mt-5 max-w-5xl text-display-lg text-espresso">{title}</h1>
-      {intro ? <p className="mt-8 max-w-2xl text-lg leading-relaxed text-muted-strong">{intro}</p> : null}
+    <section className="relative isolate overflow-x-clip">
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
+        <div className="aurora -right-[10%] -top-[30%] h-[36vmax] w-[36vmax] bg-champagne-light/35" />
+        <div className="aurora -left-[15%] top-[20%] h-[28vmax] w-[28vmax] bg-sand [animation-delay:-9s]" />
+      </div>
+      <div className="container-editorial pb-14 pt-32 sm:pt-40 lg:pb-20">
+        <Breadcrumbs items={breadcrumbs} />
+        <p className="eyebrow mt-12 flex animate-fade-up items-center gap-4 text-mocha">
+          <span aria-hidden="true" className="inline-block h-px w-10 bg-mocha/50" />
+          {eyebrow}
+        </p>
+        <SplitText as="h1" text={title} trigger="mount" delay={0.1} className="mt-5 block max-w-5xl text-display-lg text-espresso" />
+        {intro ? <p className="mt-8 max-w-2xl animate-fade-up text-lg leading-relaxed text-muted-strong [animation-delay:500ms]">{intro}</p> : null}
+      </div>
     </section>
   );
 }

@@ -1,4 +1,5 @@
 import { cn } from "@/lib/cn";
+import { SplitText } from "@/components/motion";
 
 export function SectionHeading({
   index,
@@ -25,15 +26,15 @@ export function SectionHeading({
         {index ? <span className="section-index">{index}</span> : null}
         <span className={cn("eyebrow", tone === "dark" ? "text-mocha" : "text-champagne-light")}>{eyebrow}</span>
       </p>
-      <Tag
+      <SplitText
+        as={Tag}
+        text={title}
         className={cn(
-          "mt-5",
+          "mt-5 block",
           Tag === "h1" ? "text-display-lg" : "text-display-md",
           tone === "dark" ? "text-espresso" : "text-ivory",
         )}
-      >
-        {title}
-      </Tag>
+      />
       {intro ? (
         <p className={cn("mt-6 max-w-xl text-lg leading-relaxed", align === "center" && "mx-auto", tone === "dark" ? "text-muted-strong" : "text-ivory/75")}>
           {intro}

@@ -40,7 +40,7 @@ export function ImageFrame({
 }: Props) {
   const url = publicImageUrl(src);
   return (
-    <div className={cn("relative overflow-hidden", className)}>
+    <div className={cn(/\b(absolute|fixed|sticky)\b/.test(className ?? "") ? null : "relative", "overflow-hidden", className)}>
       {url ? (
         <Image
           src={url}

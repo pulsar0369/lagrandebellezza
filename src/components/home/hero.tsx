@@ -26,29 +26,36 @@ export function Hero({ settings, bookingUrl }: { settings: SiteSettings; booking
         <div className="aurora bottom-[-20%] left-[30%] h-[35vmax] w-[35vmax] bg-champagne-deep/40 [animation-delay:-12s]" />
       </div>
 
-      {hasImage ? (
-        <>
-          <ImageFrame
-            src={settings.hero_image_path}
-            alt={settings.hero_image_alt ?? ""}
-            sizes="100vw"
-            priority
-            className="absolute inset-0 -z-20"
-            imageClassName="animate-slow-zoom"
-          />
-          <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgba(48,37,31,0.55)_0%,rgba(48,37,31,0.15)_38%,rgba(48,37,31,0.78)_100%)]" />
-        </>
-      ) : (
-        <div aria-hidden="true" className="grain absolute inset-0 -z-10">
-          {/* Generative artwork used until the owner uploads a hero photograph */}
-          <div className="absolute right-[5%] top-[13%] hidden h-[72%] w-[32%] overflow-hidden rounded-t-[999px] border border-ivory/15 bg-espresso-soft/40 backdrop-blur-[2px] lg:block">
-            <Silk className="h-full w-full" />
-          </div>
-          <Silk className="absolute inset-0 h-full w-full opacity-40 lg:hidden" />
-          <div className="absolute -left-[8%] bottom-[-18%] h-[60vmin] w-[60vmin] rounded-full border border-champagne/15" />
-          <div className="absolute -left-[2%] bottom-[-10%] h-[40vmin] w-[40vmin] rounded-full border border-champagne/10" />
+      <div aria-hidden="true" className="grain absolute inset-0 -z-10">
+        {/* The arch: the hero photo (if uploaded) under animated silk strands */}
+        <div className="absolute right-[5%] top-[13%] hidden h-[72%] w-[32%] overflow-hidden rounded-t-[999px] border border-champagne/25 bg-espresso-soft/40 shadow-[0_0_80px_-20px_rgba(201,179,147,0.45),inset_0_0_60px_rgba(0,0,0,0.35)] lg:block">
+          {hasImage ? (
+            <>
+              <ImageFrame
+                src={settings.hero_image_path}
+                alt=""
+                sizes="32vw"
+                priority
+                className="absolute inset-0"
+                imageClassName="animate-slow-zoom"
+              />
+              <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(48,37,31,0.15)_0%,rgba(48,37,31,0.55)_100%)]" />
+            </>
+          ) : null}
+          <Silk className={hasImage ? "absolute inset-0 h-full w-full mix-blend-screen" : "h-full w-full"} />
         </div>
-      )}
+        {/* Inner and outer outline that echo the arch */}
+        <div className="absolute right-[calc(5%-14px)] top-[calc(13%-14px)] hidden h-[calc(72%+28px)] w-[calc(32%+28px)] rounded-t-[999px] border border-champagne/10 lg:block" />
+        {hasImage ? (
+          <>
+            <ImageFrame src={settings.hero_image_path} alt="" sizes="100vw" priority className="absolute inset-0 lg:hidden" />
+            <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(48,37,31,0.6)_0%,rgba(48,37,31,0.85)_100%)] lg:hidden" />
+          </>
+        ) : null}
+        <Silk className="absolute inset-0 h-full w-full opacity-50 lg:hidden" />
+        <div className="absolute -left-[8%] bottom-[-18%] h-[60vmin] w-[60vmin] rounded-full border border-champagne/15" />
+        <div className="absolute -left-[2%] bottom-[-10%] h-[40vmin] w-[40vmin] rounded-full border border-champagne/10" />
+      </div>
 
       <div className="container-editorial relative flex flex-1 flex-col justify-end pb-24 pt-36 sm:pb-28 lg:justify-center lg:pb-20">
         <p className="eyebrow flex animate-fade-up items-center gap-4 text-champagne-light [animation-delay:150ms]">

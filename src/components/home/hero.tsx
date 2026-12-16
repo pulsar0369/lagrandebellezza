@@ -42,7 +42,7 @@ export function Hero({ settings, bookingUrl }: { settings: SiteSettings; booking
               <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(48,37,31,0.15)_0%,rgba(48,37,31,0.55)_100%)]" />
             </>
           ) : null}
-          <Silk className={hasImage ? "absolute inset-0 h-full w-full opacity-45 mix-blend-screen" : "h-full w-full"} />
+          <Silk media="(min-width: 1024px)" className={hasImage ? "absolute inset-0 opacity-50" : "absolute inset-0"} />
         </div>
         {/* Inner and outer outline that echo the arch */}
         <div className="absolute right-[calc(5%-14px)] top-[calc(13%-14px)] hidden h-[calc(72%+28px)] w-[calc(32%+28px)] rounded-t-[999px] border border-champagne/10 lg:block" />
@@ -52,7 +52,7 @@ export function Hero({ settings, bookingUrl }: { settings: SiteSettings; booking
             <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(48,37,31,0.6)_0%,rgba(48,37,31,0.85)_100%)] lg:hidden" />
           </>
         ) : null}
-        <Silk className="absolute inset-0 h-full w-full opacity-50 lg:hidden" />
+        <Silk media="(max-width: 1023.98px)" className="absolute inset-0 opacity-30 lg:hidden" />
         <div className="absolute -left-[8%] bottom-[-18%] h-[60vmin] w-[60vmin] rounded-full border border-champagne/15" />
         <div className="absolute -left-[2%] bottom-[-10%] h-[40vmin] w-[40vmin] rounded-full border border-champagne/10" />
       </div>

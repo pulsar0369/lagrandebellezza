@@ -39,3 +39,9 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+!.env.example
+
+# e2e scratch (generated test users/images)
+/tests/e2e/.tmp
+/test-results
+/playwright-report
